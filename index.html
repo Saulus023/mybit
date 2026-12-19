@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tier list de estudos</title>
-<meta name="claude:search" content="Checklist de estudos em formato de tier list, com nove níveis que vão dos mitos antigos até o QAnon. Cada tópico é um cartão que se toca para marcar como pendente, estudando ou estudado, com barras de progresso por nível e no total. Lembra um mapa iceberg ou uma tier list colorida com faixas vermelha, laranja, amarela, verde e azul.">
+<meta name="claude:search" content="Checklist de estudos em formato de tier list, com nove níveis que vão dos mitos antigos até o QAnon. Cada tópico é um cartão que se toca para marcar como pendente, estudando ou estudado, com barras de progresso. Uma aba de quiz traz 10 perguntas de múltipla escolha por nível e gera 10 perguntas sobre cada tópico, com explicações e melhor nota. Lembra um mapa iceberg ou uma tier list colorida.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap" rel="stylesheet">
@@ -16,13 +16,17 @@
   --line:light-dark(#dcdad5,#3a3a3e);
   --ink:light-dark(#141414,#f1f0ec);
   --mute:light-dark(#5f5d58,#a9a7a1);
+  --ok:#2e9e4f;--okbg:light-dark(#dff5e3,#16351f);
+  --bad:#d64545;--badbg:light-dark(#fde2e2,#3d1a1a);
   --dark:#151515}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
+button:disabled{cursor:not-allowed;opacity:.55}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 
 header{padding-block:28px 18px}
@@ -34,6 +38,9 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:900;margin:0;lett
 .score span{color:var(--mute)}
 .meter{display:flex;height:14px;margin-top:20px;border-radius:7px;overflow:hidden;background:var(--row);gap:2px}
 .meter i{display:block;height:100%;transition:width .3s}
+.tabs{display:flex;gap:4px;margin-top:20px;border-bottom:2px solid var(--line)}
+.tabs a{display:flex;align-items:center;min-height:44px;padding:0 18px;font-weight:800;font-size:17px;color:var(--mute);text-decoration:none;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
 
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
@@ -42,9 +49,10 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:900;margin:0;lett
 .seg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:none;cursor:pointer;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .act{display:flex;gap:6px;flex-wrap:wrap}
-.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;font-weight:600}
-.btn:hover{background:var(--row)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;font-weight:700}
+.btn:hover:not(:disabled){background:var(--row)}
 .btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.solid:hover:not(:disabled){background:var(--ink);opacity:.88}
 
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;padding-block:14px 4px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
@@ -66,6 +74,7 @@ main{padding-block:10px 60px}
 .it a{display:flex;align-items:center;justify-content:center;width:36px;flex:none;color:var(--mute);border-left:1px solid var(--line);border-radius:0 8px 8px 0}
 .it a:hover{color:var(--ink);background:rgb(127 127 127/.12)}
 .it small{display:block;color:var(--mute);font-size:13px}
+.it .qs{font-weight:700}
 .ic{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
 .it[data-s="1"]{border-color:var(--c);border-style:dashed}
 .it[data-s="1"] .ic{border-color:var(--ink);background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
@@ -77,8 +86,44 @@ main{padding-block:10px 60px}
 .legend .s1{border-color:var(--ink);background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
 .legend .s2{border-color:var(--ink);background:var(--ink)}
 
+/* quiz */
+.qnote{color:var(--mute);margin:16px 0 14px;max-width:75ch}
+.lvq{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:10px 16px;border:2px solid var(--dark);border-radius:10px;background:var(--c);color:var(--dark);cursor:pointer;font-weight:800;text-align:left;flex:1 1 100%}
+.lvq small{font-weight:600;font-size:14px}
+.tq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--chip);cursor:pointer;text-align:left;line-height:1.3;font-size:15px;max-width:100%}
+.tq:hover:not(:disabled){border-color:var(--c)}
+.tq small{color:var(--mute);font-size:13px}
+.tq.has small{color:var(--ink);font-weight:700}
+.run{max-width:780px;margin:18px auto 0}
+.rhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-left:10px solid var(--c);padding:6px 0 6px 14px}
+.rhead h2{margin:0;font-size:clamp(22px,3vw,28px);line-height:1.15}
+.rhead p{margin:2px 0 0;color:var(--mute)}
+.dots{display:flex;gap:5px;margin:18px 0}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:var(--bad)}.dots i.cur{background:var(--ink)}
+.qq{font-size:clamp(20px,2.6vw,25px);line-height:1.3;font-weight:800;margin:0 0 16px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--chip);cursor:pointer;text-align:left;font-size:17px;line-height:1.35}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{opacity:1;cursor:default}
+.opt b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--row);font-size:14px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:#fff}
+.opt.dim{opacity:.6}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--row)}
+.fb strong{display:block;font-size:18px;margin-bottom:4px}
+.fb.ok strong{color:var(--ok)}.fb.bad strong{color:var(--bad)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:16px}
+.big{font-size:clamp(64px,12vw,110px);font-weight:900;line-height:1;margin:18px 0 4px}
+.rev{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:8px}
+.rev li{padding:12px 14px;border-radius:12px;background:var(--row);border-left:6px solid var(--ok)}
+.rev li.bad{border-color:var(--bad)}
+.rev p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.rev .a{color:var(--ink)}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--c);animation:sp 1s linear infinite;margin:30px 0 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);z-index:9;max-width:calc(100% - 32px)}
-#toast[hidden]{display:none}
 #toast button{white-space:nowrap;flex:none;min-height:40px;border:0;border-radius:8px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100% - 32px));background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(0 0 0/.5)}
@@ -98,8 +143,9 @@ footer{color:var(--mute);font-size:14px;padding-block:0 40px}
   .lab .pb{flex-basis:100%}
   .score{text-align:left}
   .bar{position:static}
+  .nav .btn{flex:1 1 auto}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:3s!important}}
 </style>
 </head>
 <body>
@@ -107,41 +153,56 @@ footer{color:var(--mute);font-size:14px;padding-block:0 40px}
   <div class="top">
     <div>
       <h1>Tier list de estudos</h1>
-      <p class="sub">Do mito antigo ao fim do mapa: nove níveis, um por era. Toque num tópico para marcar o que você já estudou.</p>
+      <p class="sub">Do mito antigo ao fim do mapa: nove níveis, um por era. Marque o que já estudou e teste o que aprendeu.</p>
     </div>
     <div class="score"><b id="pct">0%</b><span id="cnt">0 de 0 estudados</span></div>
   </div>
   <div class="meter" id="meter" aria-hidden="true"></div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#checklist" id="tab-list">Checklist</a>
+    <a href="#quiz" id="tab-quiz">Quiz</a>
+  </nav>
 </header>
 
-<div class="bar">
-  <div class="wrap ctl">
-    <input id="q" type="search" placeholder="Buscar tópico…" aria-label="Buscar tópico" autocomplete="off">
-    <div class="seg" role="group" aria-label="Filtro">
-      <button type="button" data-f="all" aria-pressed="true">Todos</button>
-      <button type="button" data-f="0" aria-pressed="false">Pendentes</button>
-      <button type="button" data-f="1" aria-pressed="false">Estudando</button>
-      <button type="button" data-f="2" aria-pressed="false">Estudados</button>
-    </div>
-    <div class="act">
-      <button class="btn" type="button" id="exp">Exportar</button>
-      <button class="btn" type="button" id="imp">Importar</button>
-      <button class="btn" type="button" id="rst">Zerar</button>
+<div id="vlist">
+  <div class="bar">
+    <div class="wrap ctl">
+      <input id="q" type="search" placeholder="Buscar tópico…" aria-label="Buscar tópico" autocomplete="off">
+      <div class="seg" role="group" aria-label="Filtro">
+        <button type="button" data-f="all" aria-pressed="true">Todos</button>
+        <button type="button" data-f="0" aria-pressed="false">Pendentes</button>
+        <button type="button" data-f="1" aria-pressed="false">Estudando</button>
+        <button type="button" data-f="2" aria-pressed="false">Estudados</button>
+      </div>
+      <div class="act">
+        <button class="btn" type="button" id="exp">Exportar</button>
+        <button class="btn" type="button" id="imp">Importar</button>
+        <button class="btn" type="button" id="rst">Zerar</button>
+      </div>
     </div>
   </div>
+
+  <div class="wrap legend">
+    <span><i class="ic"></i>Pendente</span>
+    <span><i class="ic s1"></i>Estudando</span>
+    <span><i class="ic s2"></i>Estudado</span>
+    <span>Toque para avançar o status · ▶ abre a busca no YouTube · Ctrl+Z desfaz</span>
+    <span class="sync" id="sync"></span>
+  </div>
+
+  <main class="wrap" id="board"></main>
+  <footer class="wrap">Seu progresso fica salvo automaticamente.</footer>
 </div>
 
-<div class="wrap legend">
-  <span><i class="ic"></i>Pendente</span>
-  <span><i class="ic s1"></i>Estudando</span>
-  <span><i class="ic s2"></i>Estudado</span>
-  <span>Toque para avançar o status · ▶ abre a busca no YouTube · Ctrl+Z desfaz</span>
-  <span class="sync" id="sync"></span>
+<div id="vquiz" hidden>
+  <main class="wrap">
+    <section id="qhome">
+      <p class="qnote" id="qnote">Cada nível tem um quiz fixo de 10 perguntas. Cada tópico ganha 10 perguntas próprias, geradas pelo Claude na primeira vez e guardadas para você refazer.</p>
+      <div id="qlist"></div>
+    </section>
+    <section id="qrun" class="run" hidden aria-live="polite"></section>
+  </main>
 </div>
-
-<main class="wrap" id="board"></main>
-
-<footer class="wrap">Seu progresso fica salvo automaticamente.</footer>
 
 <div id="toast" hidden role="status"><span id="tmsg"></span><button type="button" id="undo">Desfazer</button></div>
 
@@ -198,32 +259,143 @@ const T=[
   'Ordem executiva de 21 de dezembro de 2017, Global Magnitsky','Dylan Louis Monroe Deep State Mapping Project',
   'Bill Cooper "Behold a Pale Horse"']}
 ];
+
+// Quiz fixo por nível: [pergunta, resposta certa, errada, errada, errada, explicação]
+const QZ=[
+[
+["Para que o zoólogo Philip Sclater propôs o continente “Lemúria”, em 1864?","Explicar fósseis de lêmures em Madagascar e na Índia","Explicar ruínas submersas no Oceano Pacífico","Interpretar códices maias recém-traduzidos","Localizar o Jardim do Éden","Era uma hipótese de ponte de terra. A tectônica de placas a tornou desnecessária, e a Teosofia de Helena Blavatsky depois transformou Lemúria em berço de uma “raça-raiz”."],
+["Quem popularizou o continente perdido de Mu em livros a partir de 1926?","James Churchward","Ignatius Donnelly","Edgar Cayce","H. P. Lovecraft","Churchward dizia ter lido tabuletas secretas na Índia que ninguém mais viu. A ideia de Mu vinha de uma leitura equivocada do Códice Troano maia feita no séc. XIX. Donnelly escreveu sobre Atlântida (1882)."],
+["Na mitologia grega, onde viviam os hiperbóreos?","Além do vento norte, numa terra de felicidade perpétua","Numa ilha a oeste das Colunas de Hércules","Sob o Monte Olimpo","No delta do Nilo","“Hiperbórea” significa “além de Bóreas”, o vento norte. Heródoto e Píndaro os ligam ao culto de Apolo; não há indício de que tenha sido um lugar real."],
+["Em quais diálogos Platão descreve Atlântida?","Timeu e Crítias","República e Leis","Fédon e Banquete","Apologia e Críton","Escritos por volta de 360 a.C., narram uma potência naval vencida pela Atenas primitiva. A maioria dos estudiosos lê o relato como alegoria filosófica, sem base em um continente real."],
+["O que eram os Anunnaki nos textos sumérios e acádios?","Um grupo de deuses ligados a An, ao céu e ao submundo","Astronautas vindos do planeta Nibiru","Uma linhagem de reis humanos antediluvianos","Gigantes nascidos de anjos e mulheres","Os textos os tratam como divindades, com funções como julgar os mortos. A leitura como extraterrestres não existe nas fontes; surgiu nos anos 1970."],
+["Qual a principal crítica de assiriólogos à obra de Zecharia Sitchin, como “O 12º Planeta” (1976)?","Suas traduções não correspondem ao que os textos cuneiformes dizem","Ele inventou tabuletas que nunca existiram","Ele confundiu o sumério com hieróglifos egípcios","Ele copiou trechos de Erich von Däniken","Especialistas como Michael Heiser mostraram que termos como Nibiru e Anunnaki têm sentidos bem diferentes nos originais. Sitchin era autodidata nessas línguas, e suas leituras não são aceitas academicamente."],
+["Gênesis 11 conta a Torre de Babel. De onde vem a tradição de que Nimrod a construiu?","De autores posteriores, como Flávio Josefo","Do próprio Gênesis 11","Da Epopeia de Gilgamesh","Do Código de Hamurabi","Gênesis 10 cita Nimrod como “poderoso caçador” e rei de Babel, mas o relato da torre não o menciona. A ligação aparece em Josefo (séc. I d.C.) e em tradições rabínicas."],
+["Na Epopeia de Gilgamesh, quem sobrevive ao dilúvio construindo um barco?","Utnapishtim","Enkidu","Humbaba","Sargão","Utnapishtim conta a Gilgamesh como o deus Ea o avisou do dilúvio. A versão suméria mais antiga chama o herói de Ziusudra; a acádia, de Atrahasis."],
+["Qual paralelo entre os dilúvios de Gilgamesh e de Noé está realmente nos textos?","Os dois soltam aves para ver se a terra secou e oferecem sacrifício depois","Os dois barcos param no Monte Ararat","Os dois heróis são avisados por um anjo","Os dois dilúvios duram exatamente 40 dias","Utnapishtim solta pomba, andorinha e corvo e para no monte Nimush; Noé solta corvo e pomba e para nos montes de Ararat. A semelhança indica uma tradição mesopotâmica comum."],
+["O “Vaimanika Shastra”, citado como prova de aviões na Índia antiga, foi escrito quando?","No início do século XX","Por volta de 1500 a.C., junto aos Vedas","Na época do Império Máuria","No século XII, na corte de um rajá","Teria sido ditado por Pandit Subbaraya Shastry entre 1918 e 1923. Um estudo do Instituto Indiano de Ciência (1974) concluiu que as máquinas descritas não voariam. Nos épicos, vimanas são carros voadores mitológicos, como o Pushpaka do Ramayana."]
+],[
+["Que cidade Akhenaton fundou como nova capital dedicada ao Aton?","Akhetaton (atual Amarna)","Tebas","Mênfis","Avaris","Akhenaton (c. 1353–1336 a.C.) concentrou o culto no disco solar Aton, quase um monoteísmo, e mudou a corte para Akhetaton, abandonada pouco após sua morte."],
+["Qual sucessor de Akhenaton trocou de nome e restaurou o culto de Amon?","Tutancâmon","Ramsés II","Tutmés III","Amósis I","Nascido Tutankhaton, passou a se chamar Tutankhamon. Faraós posteriores apagaram Akhenaton das listas reais."],
+["Qual faraó é creditado com a expulsão dos hicsos do Egito?","Amósis I","Akhenaton","Ramsés II","Quéops","Os hicsos, povos de origem levantina, governaram o norte do Egito a partir de Avaris (15ª dinastia, c. 1650–1550 a.C.). Amósis I os expulsou e fundou a 18ª dinastia."],
+["Por que há tão poucas evidências arqueológicas diretas do Templo de Salomão?","O Monte do Templo não pode ser escavado sistematicamente e foi reconstruído várias vezes","Os arqueólogos concluíram que Jerusalém não existia no séc. X a.C.","O templo ficava na Babilônia, não em Jerusalém","Todas as pedras foram levadas para Roma","As descrições vêm sobretudo de 1 Reis 6–7. O local é sagrado e politicamente sensível, e as obras de Herodes e dos períodos posteriores cobriram as camadas antigas."],
+["Segundo 1 Reis 7, o que eram Boaz e Jaquim?","Duas colunas de bronze no pórtico do Templo de Salomão","Os dois querubins sobre a Arca","Os portões principais da Babilônia","Os dois sacerdotes que consagraram o Templo","Foram feitas por Hirão, artesão de Tiro. Muito depois, a maçonaria adotou as duas colunas como símbolo de suas lojas."],
+["Qual rei de Judá foi capturado e cegado após a queda de Jerusalém em 587/586 a.C.?","Zedequias","Josias","Ezequias","Davi","Nabucodonosor II cercou a cidade, destruiu o Primeiro Templo e deportou parte da população para a Babilônia (2 Reis 25)."],
+["Qual profeta teve visões entre os exilados, junto ao rio Quebar, na Babilônia?","Ezequiel","Elias","Amós","Jonas","Ezequiel foi deportado em 597 a.C. O cativeiro babilônico durou até a conquista persa da Babilônia, em 539 a.C."],
+["O Cilindro de Ciro (539 a.C.) menciona explicitamente os judeus?","Não; fala em restaurar santuários e devolver povos deportados em geral","Sim; autoriza a reconstrução do Templo de Jerusalém","Sim; nomeia Neemias governador de Judá","Não; é apenas um registro de impostos","O cilindro de argila em acádio, achado em 1879 e guardado no Museu Britânico, apresenta Ciro como escolhido por Marduk. A autorização específica aos judeus aparece no livro de Esdras."],
+["De que partes se compõe o Talmude?","Mishná e Guemará","Torá e Profetas","Zohar e Sefer Yetzirah","Midrash e Targum","A Mishná (c. 200 d.C.) reúne a lei oral; a Guemará a comenta. Há o Talmude de Jerusalém e o Babilônico, este concluído por volta dos séc. V–VI e o mais estudado."],
+["Qual é a divindade suprema do zoroastrismo?","Ahura Mazda","Angra Mainyu","Marduk","Baal","A religião fundada por Zaratustra opõe Ahura Mazda, o Senhor Sábio, a Angra Mainyu, o espírito destrutivo. Seus textos formam o Avesta, e ela foi a religião dos impérios persas."]
+],[
+["Onde Pitágoras fundou sua comunidade filosófica, por volta de 530 a.C.?","Crotona, no sul da Itália","Atenas","Alexandria","Mileto","Pitágoras nasceu em Samos e fundou em Crotona uma comunidade com regras de vida, segredo e estudo dos números e da harmonia. Nada escrito por ele sobreviveu."],
+["Em que obra Platão apresenta o mito da caverna?","A República","O Banquete","Fédon","Timeu","No Livro VII, prisioneiros só veem sombras na parede; quem se liberta e vê o sol representa o filósofo que alcança o conhecimento das Formas."],
+["Quem demonstrou em 1614 que o Corpus Hermeticum era da era cristã, e não de um sábio egípcio antiquíssimo?","Isaac Casaubon","Marsílio Ficino","Giordano Bruno","Pico della Mirandola","Ficino traduziu os textos em 1463 achando-os antiquíssimos. A análise do grego feita por Casaubon os datou dos primeiros séculos d.C."],
+["O que os historiadores consideram mais provável sobre o fim da Biblioteca de Alexandria?","Um declínio gradual ao longo de séculos, sem um único incêndio decisivo","Foi destruída numa só noite pelo incêndio de Júlio César","Foi queimada pelos árabes em 642 por ordem do califa","Foi engolida por um terremoto e um tsunami","O incêndio de 48 a.C. atingiu parte do acervo, mas a instituição já perdia verbas e estudiosos e sofreu com guerras no séc. III. A história do califa Omar é tardia e tida como lenda."],
+["Qual é a cena central representada nos templos do mitraísmo?","Mitra matando um touro (tauroctonia)","Mitra nascendo de uma virgem num estábulo","Mitra sendo crucificado","Mitra lutando contra um dragão marinho","O culto romano, popular entre soldados do séc. I ao IV, reunia-se em mitreus, salas que imitavam cavernas. As alegações de que Mitra seria um “Jesus anterior” não aparecem nas fontes antigas."],
+["Qual monumento em Roma retrata o saque do Templo de Jerusalém em 70 d.C., com a menorá?","Arco de Tito","Coluna de Trajano","Arco de Constantino","Panteão","Tito, filho do imperador Vespasiano, tomou a cidade e destruiu o Segundo Templo; restou o muro de contenção hoje chamado Muro das Lamentações."],
+["Qual grupo judaico negava a ressurreição dos mortos e estava ligado à elite sacerdotal do Templo?","Saduceus","Fariseus","Essênios","Zelotes","Os fariseus aceitavam a lei oral e a ressurreição e deram origem ao judaísmo rabínico; os essênios viviam de forma comunitária e ascética, e muitos os ligam a Qumran."],
+["Onde foram encontrados os Manuscritos do Mar Morto, a partir de 1947?","Em cavernas perto de Qumran","Em Nag Hammadi, no Egito","Sob o Monte do Templo","Na Biblioteca do Vaticano","Os cerca de 900 manuscritos incluem as cópias mais antigas conhecidas de livros da Bíblia hebraica, além de textos da própria comunidade."],
+["Qual texto famoso está entre os códices de Nag Hammadi, achados em 1945?","O Evangelho de Tomé","O Evangelho de Judas","O Apocalipse de João","A Didaqué","Os 13 códices em copta reúnem sobretudo textos gnósticos, que veem a salvação no conhecimento (gnose). O Evangelho de Judas veio de outro códice, o Tchacos."],
+["O que NÃO foi decidido no Concílio de Niceia, em 325?","Quais livros entrariam na Bíblia","A divindade de Cristo, contra o arianismo","Uma regra comum para a data da Páscoa","O Credo niceno","A ideia de que Niceia escolheu o cânon é um mito popularizado por livros como O Código Da Vinci. O concílio, convocado por Constantino, tratou do arianismo e de disciplina da Igreja."]
+],[
+["O que Alberto Rivera afirmava ser, nos quadrinhos de Jack Chick a partir de 1979?","Um ex-padre jesuíta que revelava conspirações do Vaticano","Um ex-agente da CIA","Um ex-grão-mestre maçom","Um ex-rabino convertido","Investigações da própria imprensa evangélica, no início dos anos 1980, mostraram que suas credenciais e histórias, como a de que o Vaticano teria criado o islamismo, eram falsas."],
+["Qual religião a elite do Império Khazar adotou por volta dos séc. VIII–IX?","Judaísmo","Islamismo","Cristianismo ortodoxo","Zoroastrismo","A conversão aparece em fontes árabes, hebraicas e bizantinas, mas sua extensão além da corte é debatida pelos historiadores."],
+["Onde ficava o Império Khazar?","Nas estepes entre o Mar Negro, o Cáspio e o Cáucaso","Na Península Ibérica","No norte da Índia","Na costa do Báltico","Os khazares, povo de origem túrquica, controlaram rotas comerciais no baixo Volga do séc. VII ao X, com capital em Atil."],
+["Que potência destruiu o poder khazar por volta de 965–969?","A Rus de Kiev, sob Sviatoslav I","O Califado Abássida","O Império Bizantino","Os mongóis de Gengis Khan","Depois disso os khazares desaparecem aos poucos das fontes. Os mongóis só chegaram à região no séc. XIII."],
+["Qual dignitário judeu de Córdoba trocou cartas com o rei khazar José, no séc. X?","Hasdai ibn Shaprut","Maimônides","Judá Halevi","Rashi","A chamada Correspondência Khazar é uma das principais fontes sobre a conversão. Judá Halevi depois escreveu o Kuzari, diálogo filosófico ambientado na corte khazar."],
+["O que estudos genéticos indicam sobre a origem dos judeus asquenazes?","Ancestralidade do Oriente Médio misturada com europeia, sem sinal relevante de origem khazar","Origem quase toda khazar, sem ligação com o Levante","Origem exclusivamente da Europa Ocidental","Origem idêntica à dos povos eslavos","A maioria dos estudos encontra mistura levantina e sobretudo sul-europeia. A tese khazar (defendida, por exemplo, por Eran Elhaik em 2012) é minoritária e criticada por métodos e dados."],
+["Qual era a intenção declarada de Arthur Koestler em “A Décima Terceira Tribo” (1976)?","Esvaziar o antissemitismo racial ao defender que asquenazes descendem de khazares","Provar que os khazares eram uma tribo perdida de Israel","Defender a criação de um Estado khazar","Denunciar uma conspiração bancária medieval","Koestler, ele próprio judeu, achava que sem descendência dos israelitas o racismo antijudaico perderia base. O livro acabou usado por antissemitas, e a genética não confirmou a tese."],
+["Quem eram os radanitas?","Mercadores judeus que ligavam a Europa à China, entre os séc. VIII e X","Cavaleiros de uma ordem militar alemã","Monges copistas da Irlanda","Piratas vikings do Mar Negro","Comerciavam escravos, peles, espadas, especiarias e seda, circulando entre o mundo cristão e o islâmico."],
+["Qual geógrafo persa descreveu os radanitas no “Livro dos Caminhos e Reinos” (c. 870)?","Ibn Khordadbeh","Ibn Battuta","Al-Idrisi","Marco Polo","Ele os descreve falando árabe, persa, grego, franco, andaluz e eslavo, e lista suas rotas por terra e por mar."],
+["Qual rei francês ordenou a prisão dos Templários em 13 de outubro de 1307?","Filipe IV, o Belo","Luís IX","Carlos Magno","Francisco I","Endividado com a ordem, Filipe obteve confissões sob tortura. O papa Clemente V suprimiu a ordem em 1312, e o grão-mestre Jacques de Molay foi queimado em 1314. A ordem nascera em Jerusalém, por volta de 1119."]
+],[
+["Em que ano foi fundada em Londres a primeira Grande Loja maçônica?","1717","1599","1776","1789","Quatro lojas se uniram na Grande Loja de Londres e Westminster. A maçonaria especulativa se inspirou nas guildas de pedreiros; origens em Templários ou no Egito são lendas."],
+["Quem fundou os Illuminati da Baviera, em 1776?","Adam Weishaupt","Adam Smith","Johann Wolfgang von Goethe","Mayer Amschel Rothschild","Weishaupt, professor em Ingolstadt, criou uma sociedade secreta iluminista contra a influência clerical. Ela foi proibida em 1784–1785; livros de Augustin Barruel e John Robison depois a culparam pela Revolução Francesa, criando o mito de sua sobrevivência."],
+["Onde Mayer Amschel Rothschild iniciou a casa bancária da família?","Frankfurt","Londres","Viena","Nápoles","Seus cinco filhos abriram casas em Frankfurt, Londres, Paris, Viena e Nápoles. O mito de que Nathan lucrou com notícias antecipadas de Waterloo vem de um panfleto antissemita de 1846."],
+["O que a Suprema Corte dos EUA decidiu sobre a Standard Oil em 1911?","Que fosse dividida em 34 empresas por violar a Lei Sherman antitruste","Que fosse estatizada","Que Rockefeller fosse absolvido de tudo","Que se fundisse com o Federal Reserve","A Standard Oil chegou a refinar cerca de 90% do petróleo dos EUA. Rockefeller ficou ainda mais rico com as ações das sucessoras e depois se dedicou à filantropia."],
+["Onde aconteceu o Primeiro Congresso Sionista, convocado por Theodor Herzl em 1897?","Basileia, Suíça","Viena, Áustria","Jerusalém","Paris, França","O Programa de Basileia pediu um lar para o povo judeu na Palestina garantido por lei pública e criou a Organização Sionista. Herzl publicara O Estado Judeu em 1896."],
+["Quem mostrou em 1921 que os Protocolos dos Sábios de Sião plagiavam uma sátira de Maurice Joly?","Philip Graves, do jornal The Times","Henry Ford","Sigmund Freud","Émile Zola","Trechos inteiros copiam o “Diálogo no Inferno entre Maquiavel e Montesquieu” (1864), que nada tinha a ver com judeus. O texto foi forjado no Império Russo no início do séc. XX. Henry Ford, ao contrário, o difundiu nos EUA."],
+["Que livro Aleister Crowley disse ter recebido por ditado, no Cairo, em 1904?","O Livro da Lei","O Caibalion","A Doutrina Secreta","O Livro de Thoth","O texto fundou a Thelema, cuja máxima é “Faze o que tu queres há de ser tudo da Lei”. O Livro de Thoth é de 1944, e A Doutrina Secreta é de Blavatsky."],
+["Onde se reuniram em segredo, em 1910, os banqueiros e o senador que esboçaram o Federal Reserve?","Na Ilha Jekyll, na Geórgia","No Bohemian Grove, na Califórnia","Em Wall Street, em Nova York","Na Casa Branca","O Federal Reserve Act foi sancionado por Woodrow Wilson em 23 de dezembro de 1913. A teoria de que o Titanic foi afundado para eliminar opositores do Fed não tem base: as vítimas citadas não eram opositores documentados do projeto."],
+["A Declaração Balfour (1917) foi uma carta do chanceler britânico dirigida a quem?","Lord Walter Rothschild","Theodor Herzl","Chaim Weizmann","Ao rei Faisal","A carta apoiava “um lar nacional para o povo judeu” na Palestina, ressalvando os direitos das comunidades não judaicas. Herzl já havia morrido em 1904."],
+["Qual artigo do Tratado de Versalhes (1919) atribuía à Alemanha a responsabilidade pela guerra?","Artigo 231","Artigo 1","Artigo 10","Artigo 99","A “cláusula de culpa de guerra” fundamentava as reparações. O ressentimento com o tratado e a crise econômica foram explorados pelos nazistas."]
+],[
+["Que partido a Sociedade Thule, fundada em Munique em 1918, ajudou a criar?","O Partido dos Trabalhadores Alemães (DAP), antecessor do Partido Nazista","O Partido Comunista Alemão","O Partido Social-Democrata","O Partido do Centro católico","A Thule era um grupo völkisch, ocultista e antissemita ligado a Rudolf von Sebottendorf. Hitler entrou no DAP em 1919, mas não há prova de que tenha frequentado a Thule."],
+["De onde vem a palavra “Vril”?","Do romance “The Coming Race” (1871), de Edward Bulwer-Lytton","De um manuscrito tibetano","De documentos da SS achados em 1945","Da mitologia nórdica","No romance, vril é a energia de uma raça subterrânea. A “Sociedade Vril” como ordem poderosa vem de livros do pós-guerra, como “O Despertar dos Mágicos” (1960); não há provas de que existisse assim."],
+["Quem fundou a Ahnenerbe, o instituto da SS sobre a “herança ancestral”, em 1935?","Heinrich Himmler","Joseph Goebbels","Hermann Göring","Rudolf Hess","A Ahnenerbe financiou expedições, como a do Tibete (1938–39), em busca de origens “arianas”, e esteve envolvida em experimentos com prisioneiros de campos de concentração."],
+["Qual produto de uma empresa ligada à IG Farben foi usado nas câmaras de gás?","Zyklon B","Gás mostarda","Sarin","Agente laranja","A Degesch, controlada em parte pela IG Farben, fornecia o pesticida. A IG Farben também usou trabalho escravo em sua fábrica de Monowitz, em Auschwitz, e diretores foram condenados em Nuremberg."],
+["Qual era o objetivo documentado da expedição alemã à Antártida de 1938–39?","Garantir área para a caça de baleias e uma reivindicação territorial","Construir uma base secreta de submarinos","Preparar um esconderijo para Hitler","Encontrar a entrada para a Terra oca","A expedição de Alfred Ritscher, no navio Schwabenland, fotografou a região chamada Neuschwabenland. O óleo de baleia era matéria-prima importante para a indústria alemã; não há indícios de base."],
+["O que foi a Operação Highjump (1946–47), com o almirante Richard Byrd?","Uma grande expedição da Marinha dos EUA para treinar e mapear a Antártida","Uma batalha contra uma base nazista com discos voadores","Um teste nuclear no Polo Sul","Uma missão para resgatar a expedição alemã","Com 13 navios e cerca de 4.700 homens, fotografou o litoral e testou equipamentos em frio extremo. A morte de três tripulantes num acidente aéreo e o fim antecipado pelo inverno alimentaram lendas."],
+["De onde vem a história da “Die Glocke”, o sino antigravidade nazista?","Dos livros de Igor Witkowski (2000) e Nick Cook (2001), sem documentos que a comprovem","De arquivos oficiais liberados em Nuremberg","De fotos tiradas por soldados soviéticos","De relatórios da NASA sobre von Braun","Witkowski diz ter lido transcrições de interrogatórios que nunca apresentou. Historiadores não encontraram registro do projeto."],
+["A manchete “Judea Declares War on Germany” (Daily Express, 24/03/1933) se referia a quê?","A um boicote a produtos alemães convocado por grupos e ativistas judeus","A uma declaração formal de guerra de um Estado judeu","A um ataque militar à Alemanha","A uma decisão da Liga das Nações","Não existia Estado judeu. A manchete sensacionalista descrevia protestos e boicotes contra a perseguição nazista e hoje é usada por negacionistas para inverter responsabilidades."],
+["Qual é a posição predominante entre historiadores sobre Pearl Harbor?","Os EUA esperavam um ataque japonês, mas não sabiam o alvo; houve falhas de análise e comunicação","Roosevelt sabia o dia e o local exatos e deixou acontecer","O ataque foi encenado pelos próprios EUA","Os britânicos lançaram o ataque disfarçados","A quebra do código diplomático japonês (MAGIC) indicava guerra iminente, mas os planos da frota não foram lidos a tempo. As investigações oficiais não acharam provas de conspiração."],
+["Quem foi o diretor científico do laboratório de Los Alamos no Projeto Manhattan?","J. Robert Oppenheimer","Albert Einstein","Enrico Fermi","Werner Heisenberg","O general Leslie Groves dirigia o projeto. Einstein assinou a carta de 1939 a Roosevelt, mas não participou; Fermi construiu o primeiro reator, em Chicago; Heisenberg trabalhou no programa alemão."]
+],[
+["Qual cientista trazido pela Operação Paperclip liderou o desenvolvimento do foguete Saturno V?","Wernher von Braun","Albert Speer","Robert Goddard","Kurt Gödel","Mais de 1.600 cientistas e técnicos alemães foram levados aos EUA a partir de 1945, alguns com o passado nazista apagado de seus registros."],
+["Qual diretor da CIA mandou destruir os arquivos do MK-Ultra em 1973?","Richard Helms","Allen Dulles","William Colby","George H. W. Bush","Cerca de 20 mil documentos financeiros escaparam e foram achados em 1977. O programa testou drogas como LSD em pessoas, muitas vezes sem consentimento."],
+["Como o programa COINTELPRO do FBI veio a público em 1971?","Ativistas invadiram um escritório do FBI em Media, na Pensilvânia, e enviaram documentos à imprensa","Um ex-diretor do FBI publicou suas memórias","Uma auditoria do Congresso o descobriu","Um hacker invadiu os computadores do FBI","O programa (1956–1971) vigiava e sabotava grupos como o movimento pelos direitos civis e os Panteras Negras. O Comitê Church detalhou esse e outros abusos em 1975–76, inclusive os laços da CIA com jornalistas associados ao nome Mockingbird."],
+["Qual primeiro-ministro iraniano foi derrubado em 1953 com apoio da CIA e do MI6?","Mohammad Mossadegh","Ruhollah Khomeini","Mohammad Reza Pahlavi","Mahmoud Ahmadinejad","Mossadegh havia nacionalizado o petróleo da Anglo-Iranian Oil Company. A CIA reconheceu oficialmente seu papel em documentos liberados em 2013."],
+["O que foi a Operação Northwoods (1962)?","Uma proposta do Estado-Maior Conjunto de encenar ataques falsos para justificar guerra com Cuba","A invasão da Baía dos Porcos","O bloqueio naval na Crise dos Mísseis","Uma operação para derrubar Allende","O documento, assinado pelo general Lyman Lemnitzer, foi rejeitado pelo governo Kennedy e veio a público em 1997. A Baía dos Porcos, em abril de 1961, foi uma invasão fracassada de exilados treinados pela CIA."],
+["O que se sabe hoje sobre o “segundo ataque” no Golfo de Tonkin, em 4 de agosto de 1964?","Provavelmente não aconteceu, segundo estudos da própria NSA liberados em 2005","Foi o maior combate naval da Guerra do Vietnã","Foi feito por submarinos soviéticos","Foi confirmado por fotos de satélite","O incidente levou à Resolução do Golfo de Tonkin, que deu a Johnson poder para ampliar a guerra. O primeiro confronto, em 2 de agosto, de fato ocorreu."],
+["Qual comissão concluiu em 1964 que Lee Harvey Oswald agiu sozinho ao matar Kennedy?","Comissão Warren","Comitê Church","Comissão Rockefeller","Comissão Kean","Em 1979, um comitê da Câmara (HSCA) falou em “provável conspiração” com base em uma evidência acústica depois contestada por especialistas."],
+["Quem foi derrubado no golpe militar de 11 de setembro de 1973, no Chile?","Salvador Allende","Augusto Pinochet","Eduardo Frei","Fidel Castro","Documentos liberados depois mostram que a CIA financiou opositores e trabalhou para desestabilizar o governo Allende; o golpe foi executado pelas Forças Armadas chilenas, e Pinochet governou até 1990."],
+["Em que consistiu o caso Irã-Contras, revelado em 1986?","Venda secreta de armas ao Irã, com parte do dinheiro desviada aos Contras na Nicarágua","Compra secreta de petróleo iraniano","Treinamento da guerrilha sandinista pela CIA","Resgate de reféns na embaixada de Teerã","O desvio violava a Emenda Boland, que proibia ajuda aos Contras. O tenente-coronel Oliver North foi figura central."],
+["O que a Força Aérea dos EUA identificou, nos anos 1990, como origem dos destroços de Roswell (1947)?","Um balão do Projeto Mogul, feito para detectar testes nucleares soviéticos","Um disco voador recuperado","Um avião espião soviético","Um foguete V-2 alemão","O projeto era secreto, o que explica a mudança de versão em 1947. Os documentos “Majestic 12”, surgidos em 1984, foram considerados falsificações pelo FBI."]
+],[
+["Em que sentido o relatório do PNAC de 2000 menciona “um novo Pearl Harbor”?","Dizia que a transformação militar seria lenta sem um evento catastrófico e catalisador como esse","Propunha encenar um ataque aos EUA","Previa um ataque japonês ao Havaí","Pedia a reconstrução da base de Pearl Harbor","A frase está em “Rebuilding America's Defenses”. Após o 11 de Setembro, foi citada como prova de plano, mas o texto descreve um obstáculo político, não uma proposta."],
+["Quem presidiu a Comissão do 11 de Setembro, que publicou o relatório final em julho de 2004?","Thomas Kean","Dick Cheney","Robert Mueller","John Kerry","O vice-presidente da comissão foi Lee Hamilton. O relatório apontou a Al-Qaeda como responsável e falhas de comunicação entre agências de inteligência."],
+["Qual seção do Patriot Act serviu de base para a coleta em massa de registros telefônicos revelada por Edward Snowden em 2013?","Seção 215","Seção 101","Seção 333","Seção 1001","A lei foi sancionada em outubro de 2001. Em 2015, o USA Freedom Act encerrou a coleta em massa nesse formato."],
+["Que partícula os experimentos ATLAS e CMS do LHC anunciaram ter descoberto em 2012?","O bóson de Higgs","O gráviton","O neutrino","O quark top","Prevista em 1964, a partícula confirma o mecanismo que dá massa a outras partículas. O quark top foi descoberto em 1995, no Fermilab."],
+["Como funciona o LHC, em linhas gerais?","Acelera feixes de prótons em sentidos opostos num anel de 27 km e os faz colidir","Cria buracos negros estáveis para gerar energia","Dispara lasers contra o espaço","Funde átomos de hidrogênio como uma estrela","O anel fica a cerca de 100 m de profundidade, na fronteira entre França e Suíça. Ímãs supercondutores resfriados a −271 °C curvam os feixes."],
+["Por que existe uma estátua de Shiva Nataraja no CERN?","Foi um presente do governo da Índia em 2004, celebrando sua colaboração com o laboratório","Foi encomendada para rituais secretos","Marca o local de um templo antigo","Foi trazida por um físico como amuleto pessoal","A dança cósmica de Shiva é usada como metáfora da dança das partículas, como no livro “O Tao da Física”, de Fritjof Capra. Um vídeo de “ritual” gravado lá em 2016 foi uma brincadeira, segundo o CERN."],
+["Para que ano Ray Kurzweil prevê a Singularidade tecnológica?","2045","2012","2100","2030","Em “A Singularidade Está Próxima” (2005), ele projeta que a IA superará a inteligência humana e se fundirá a ela. Também prevê IA de nível humano por volta de 2029."],
+["Quem popularizou o termo “transumanismo”, em 1957?","Julian Huxley","Aldous Huxley","Nick Bostrom","Elon Musk","O biólogo Julian Huxley, irmão do autor de Admirável Mundo Novo, defendia usar a ciência para superar limites humanos. Bostrom cofundou a World Transhumanist Association em 1998."],
+["Quem cunhou a expressão “efeito Mandela”, por volta de 2009?","Fiona Broome","Nelson Mandela","Elizabeth Loftus","Carl Sagan","Broome e outras pessoas “lembravam” que Mandela teria morrido na prisão nos anos 1980; ele foi libertado em 1990 e morreu em 2013."],
+["Qual a explicação científica mais aceita para o efeito Mandela?","Memória reconstrutiva: o cérebro preenche lacunas com o que parece mais provável","Mudanças de linha do tempo causadas pelo CERN","Universos paralelos se misturando","Implantes de memória feitos por governos","Pesquisas sobre falsas memórias, como as de Elizabeth Loftus, mostram que lembranças são reconstruídas a cada acesso. Os erros em massa seguem expectativas comuns, como imaginar o boneco do Monopoly com monóculo."]
+],[
+["Onde apareceram as primeiras postagens de “Q”, em outubro de 2017?","No fórum 4chan","No Facebook","No Twitter","No Reddit","Depois migraram para o 8chan (8kun). Q dizia ter autorização de segurança “nível Q” do Departamento de Energia dos EUA."],
+["Em que contexto Donald Trump falou em “calmaria antes da tempestade”, em 5 de outubro de 2017?","Numa sessão de fotos com chefes militares e suas esposas na Casa Branca","Num comício eleitoral","Num discurso na ONU","Numa postagem no Twitter","Perguntado sobre o que queria dizer, respondeu apenas “vocês vão ver”. Q depois adotou a ideia da “tempestade” de prisões em massa, que nunca aconteceu."],
+["De onde partiram os disparos do massacre de Las Vegas, em 1º de outubro de 2017?","Do 32º andar do hotel Mandalay Bay","De um carro em movimento","Do palco do festival","De um helicóptero","O atirador, Stephen Paddock, matou 58 pessoas no local (60 contando mortes posteriores) no festival Route 91 Harvest. O FBI não encontrou motivação clara, o que alimentou teorias."],
+["O que permite a Ordem Executiva 13818, de dezembro de 2017 (Global Magnitsky)?","Bloquear bens de pessoas envolvidas em graves abusos de direitos humanos ou corrupção","Prender cidadãos americanos sem julgamento","Fechar fóruns como o 4chan","Controlar o Federal Reserve","Ela aplica a Lei Global Magnitsky de 2016, que homenageia Sergei Magnitsky, auditor russo morto sob custódia em 2009. Seguidores do QAnon a leram como preparação para prisões em massa."],
+["Qual evento central prometido por Q nunca aconteceu?","“A Tempestade”: prisões em massa de membros de uma suposta rede","A eleição de 2020","A posse de Joe Biden","O fim do 8chan","Várias datas previstas passaram sem que nada ocorresse, e Q parou de postar em dezembro de 2020."],
+["Em 2019, um boletim de qual órgão citou teorias como o QAnon como potencial ameaça de terrorismo doméstico?","FBI","NASA","Suprema Corte","Banco Mundial","O documento, do escritório do FBI em Phoenix, veio a público pela imprensa. Em 2020, plataformas como Facebook e Twitter passaram a remover contas e grupos ligados ao QAnon."],
+["O que é o “Deep State Mapping Project”, de Dylan Louis Monroe?","Um grande infográfico que liga dezenas de teorias da conspiração, de mitos antigos ao QAnon","Um relatório do Congresso sobre o FBI","Um aplicativo de mapas do Pentágono","Um documentário da Netflix","O mapa circulou em redes ligadas ao QAnon e organiza teorias muito diferentes como se fossem uma única narrativa conectada."],
+["Em que ano foi publicado “Behold a Pale Horse”, de Bill Cooper?","1991","1971","2001","2011","O livro mistura OVNIs, Illuminati e governo secreto e se tornou muito lido em prisões e citado no hip-hop."],
+["Que documento falsificado Bill Cooper reproduziu em “Behold a Pale Horse”?","Os Protocolos dos Sábios de Sião","Os Papéis do Pentágono","O Relatório Warren","A Declaração Balfour","Ele orientava o leitor a trocar “judeus” por “Illuminati”, mas reproduzir a falsificação ajudou a espalhar o texto antissemita."],
+["Como Bill Cooper morreu, em novembro de 2001?","Baleado num confronto com policiais que tentavam prendê-lo no Arizona","Num acidente de avião","De causas naturais na prisão","Desapareceu sem deixar rastros","Cooper, cujo programa de rádio tinha muitos ouvintes, tornou-se figura de culto entre conspiracionistas."]
+]];
+
 const ITEMS=[];
 T.forEach((t,ti)=>t.i.forEach((x,ii)=>{
   const m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
   ITEMS.push({id:`${ti+1}-${ii+1}`,t:ti,main:m?m[1]:x,alt:m?m[2]:'',q:m?m[1]:x});
 }));
 const IDS=new Set(ITEMS.map(x=>x.id));
-const KEY='tierlist-estudos-v1';
+const KEY='tierlist-estudos-v1',QKEY='tierlist-quiz-v1';
 const LABEL=['pendente','estudando','estudado'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const validQs=v=>Array.isArray(v)?v.filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string')&&Number.isInteger(x.a)&&x.a>=0&&x.a<4).map(x=>({q:x.q,o:x.o,a:x.a,e:typeof x.e==='string'?x.e:''})).slice(0,10):[];
 
-let S={};
+let S={},B={},G={};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in v)if(IDS.has(k)&&(v[k]===1||v[k]===2))S[k]=v[k]}catch(e){}
-let filt='all',q='',undo=[],col=null,tt;
+try{const v=JSON.parse(localStorage.getItem(QKEY)||'{}');B=v.b||{};for(const k in (v.g||{})){const q=validQs(v.g[k]);if(q.length)G[k]=q}}catch(e){}
+let filt='all',q='',undo=[],col=null,tt,sample=null,sampleState=window.claude?.use?'wait':'none',run=null,ctrl=null;
 
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const putRemote=(id)=>{if(!col)return;const d=col.doc(id);(S[id]?d.set({s:S[id]}):d.delete()).catch(()=>{})};
+const saveQ=()=>{try{localStorage.setItem(QKEY,JSON.stringify({b:B,g:G}))}catch(e){}};
+const putDoc=(id,data)=>{if(!col)return;const d=col.doc(id);(data?d.set(data):d.delete()).catch(()=>{})};
+const putRemote=id=>putDoc(id,S[id]?{s:S[id]}:null);
 
 const check='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 4.8 9 10 3.2" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const play='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.2v9.6L11.5 7z" fill="currentColor"/></svg>';
 
+/* ---------- checklist ---------- */
 function chip(x){
   const s=S[x.id]||0;
   const href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.q);
+  const qs=B[x.id]!=null?`<small class="qs">Quiz ${B[x.id]}/10</small>`:'';
   return `<div class="it" data-s="${s}" data-id="${x.id}">
-    <button type="button" aria-label="${esc(x.main)} – ${LABEL[s]}"><i class="ic">${check}</i><span>${esc(x.main)}${x.alt?`<small>${esc(x.alt)}</small>`:''}</span></button>
+    <button type="button" aria-label="${esc(x.main)} – ${LABEL[s]}"><i class="ic">${check}</i><span>${esc(x.main)}${x.alt?`<small>${esc(x.alt)}</small>`:''}${qs}</span></button>
     <a href="${href}" target="_blank" rel="noopener" title="Buscar no YouTube" aria-label="Buscar no YouTube: ${esc(x.main)}">${play}</a></div>`;
 }
 
@@ -249,6 +421,7 @@ function render(){
     const d=ITEMS.filter(x=>x.t===ti&&S[x.id]===2).length;
     return d?`<i style="width:${d/total*100}%;background:${t.c}" title="${esc(t.n)}"></i>`:'';
   }).join('');
+  if(!$('vquiz').hidden&&$('qrun').hidden)renderQuizHome();
 }
 
 function setS(id,v,rec=true){
@@ -257,8 +430,8 @@ function setS(id,v,rec=true){
   if(v)S[id]=v;else delete S[id];
   saveLocal();putRemote(id);
 }
-function toast(msg){
-  $('tmsg').textContent=msg;$('toast').hidden=false;
+function toast(msg,canUndo=true){
+  $('tmsg').textContent=msg;$('undo').hidden=!canUndo;$('toast').hidden=false;
   clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000);
 }
 function doUndo(){
@@ -279,7 +452,12 @@ $('board').addEventListener('click',e=>{
 });
 $('undo').addEventListener('click',doUndo);
 addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();doUndo()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();doUndo();return}
+  if(run&&!$('qrun').hidden&&!e.target.closest('input,textarea,dialog')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const cur=run.qs[run.i];
+    if(cur&&run.ans[run.i]==null&&/^[1-4]$/.test(e.key)){answer(+e.key-1);e.preventDefault()}
+    else if(cur&&run.ans[run.i]!=null&&e.key==='Enter'&&!e.target.closest('button')){next();e.preventDefault()}
+  }
 });
 $('q').addEventListener('input',e=>{q=e.target.value;render()});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
@@ -300,7 +478,7 @@ $('dok').addEventListener('click',()=>{const f=onOk;$('dlg').close();f&&f($('dta
 $('exp').addEventListener('click',()=>{
   const txt=JSON.stringify(S);
   dialog('Exportar progresso','Copie este código e guarde-o. Cole em “Importar” para restaurar em outro lugar.','Copiar',txt,true,()=>{
-    navigator.clipboard?.writeText(txt).then(()=>toast('Código copiado'),()=>toast('Selecione o texto e copie manualmente'));
+    navigator.clipboard?.writeText(txt).then(()=>toast('Código copiado',false),()=>toast('Selecione o texto e copie manualmente',false));
   });
   setTimeout(()=>$('dta').select(),50);
 });
@@ -310,7 +488,7 @@ $('imp').addEventListener('click',()=>dialog('Importar progresso','Cole o códig
     ITEMS.forEach(x=>{const nv=(v[x.id]===1||v[x.id]===2)?v[x.id]:0;if((S[x.id]||0)!==nv){step.push([x.id,S[x.id]||0]);setS(x.id,nv,false)}});
     if(step.length)undo.push(step);
     render();toast(`Importado: ${step.length} mudança(s)`);
-  }catch(e){toast('Código inválido')}
+  }catch(e){toast('Código inválido',false)}
 }));
 $('rst').addEventListener('click',()=>dialog('Zerar tudo?','Todos os tópicos voltam para pendente. Dá para desfazer logo em seguida.','Zerar',null,false,()=>{
   const step=Object.keys(S).map(id=>[id,S[id]]);
@@ -319,10 +497,168 @@ $('rst').addEventListener('click',()=>dialog('Zerar tudo?','Todos os tópicos vo
   render();toast('Progresso zerado');
 }));
 
-addEventListener('claude:export',e=>e.detail.setRows('#board',ITEMS.map(x=>({
-  'Nível':`${x.t+1}. ${T[x.t].n}`,'Tópico':x.main+(x.alt?` (${x.alt})`:''),'Status':LABEL[S[x.id]||0]}))));
+/* ---------- abas ---------- */
+function route(){
+  const quiz=location.hash==='#quiz';
+  $('vlist').hidden=quiz;$('vquiz').hidden=!quiz;
+  $('tab-list').toggleAttribute('aria-current',!quiz);$('tab-quiz').toggleAttribute('aria-current',quiz);
+  if(quiz){$('tab-quiz').setAttribute('aria-current','page');if(!run)showHome()}else $('tab-list').setAttribute('aria-current','page');
+}
+addEventListener('hashchange',route);
 
-render();
+/* ---------- quiz ---------- */
+const fixed=ti=>QZ[ti].map(r=>({q:r[0],o:[r[1],r[2],r[3],r[4]],a:0,e:r[5]}));
+const best=k=>B[k]!=null?`Melhor nota: ${B[k]}/10`:'Ainda não feito';
+
+function renderQuizHome(){
+  $('qnote').textContent=
+    sampleState==='ok'?'Cada nível tem um quiz fixo de 10 perguntas. Cada tópico ganha 10 perguntas próprias, geradas pelo Claude na primeira vez e guardadas para você refazer.':
+    sampleState==='wait'?'Cada nível tem um quiz fixo de 10 perguntas. Conectando ao Claude para os quizzes por tópico…':
+    'Cada nível tem um quiz fixo de 10 perguntas. Os quizzes por tópico são gerados pelo Claude e só funcionam com o app aberto no Claude; os que você já gerou continuam disponíveis.';
+  $('qlist').innerHTML=T.map((t,ti)=>{
+    const k='L'+(ti+1),all=ITEMS.filter(x=>x.t===ti);
+    return `<section class="tier" style="--c:${t.c}">
+      <div class="lab"><span class="n">${ti+1}</span><h2>${esc(t.n)}</h2><span class="ct">${all.filter(x=>B[x.id]!=null).length} de ${all.length} tópicos testados</span></div>
+      <div class="items">
+        <button type="button" class="lvq" data-k="${k}">Quiz do nível · 10 perguntas<small>${best(k)}</small></button>
+        ${all.map(x=>{
+          const ok=sampleState==='ok'||G[x.id];
+          const lab=B[x.id]!=null?`Melhor nota: ${B[x.id]}/10`:G[x.id]?'10 perguntas prontas':sampleState==='ok'?'Gerar 10 perguntas':'Precisa do Claude';
+          return `<button type="button" class="tq${B[x.id]!=null?' has':''}" data-k="${x.id}"${ok?'':' disabled'}><span>${esc(x.main)}</span><small>${lab}</small></button>`;
+        }).join('')}
+      </div></section>`;
+  }).join('');
+}
+function showHome(){
+  run=null;if(ctrl){ctrl.abort();ctrl=null}
+  $('qrun').hidden=true;$('qhome').hidden=false;renderQuizHome();
+}
+function meta(k){
+  if(k[0]==='L'){const ti=+k.slice(1)-1;return{title:'Quiz do nível '+(ti+1),sub:T[ti].n,c:T[ti].c}}
+  const x=ITEMS.find(i=>i.id===k);return{title:x.main,sub:`Nível ${x.t+1} · ${T[x.t].n}`,c:T[x.t].c};
+}
+function begin(k,src){
+  const m=meta(k);
+  run={k,...m,src,qs:shuffle(src).map(x=>{const idx=shuffle([0,1,2,3]);return{q:x.q,o:idx.map(j=>x.o[j]),a:idx.indexOf(x.a),e:x.e}}),i:0,ans:[]};
+  $('qhome').hidden=true;$('qrun').hidden=false;renderRun();scrollTo({top:0});
+}
+async function startQuiz(k,fresh){
+  if(k[0]==='L'){begin(k,fixed(+k.slice(1)-1));return}
+  if(G[k]&&!fresh){begin(k,G[k]);return}
+  if(!sample){toast('Abra o app no Claude para gerar perguntas',false);return}
+  const x=ITEMS.find(i=>i.id===k),m=meta(k);
+  $('qhome').hidden=true;$('qrun').hidden=false;run=null;
+  $('qrun').style.setProperty('--c',m.c);
+  $('qrun').innerHTML=`<div class="rhead"><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p></div></div>
+    <div class="spin" aria-hidden="true"></div><p>Gerando 10 perguntas sobre este tópico… costuma levar alguns segundos.</p>
+    <div class="nav"><button class="btn" type="button" data-a="home">Cancelar</button></div>`;
+  scrollTo({top:0});
+  ctrl=new AbortController();
+  const prev=(G[k]||[]).map(p=>p.q);
+  const prompt=`Você é um professor de história rigoroso. Crie exatamente 10 perguntas de múltipla escolha, em português do Brasil, para testar o conhecimento de um estudante sobre o tópico: "${x.main}${x.alt?` (${x.alt})`:''}", parte da seção "${T[x.t].n}" de um roteiro de estudos.
+
+Regras:
+- Use apenas fatos verificáveis e o consenso de historiadores e cientistas.
+- Se o tópico for uma teoria da conspiração, mito ou farsa, pergunte o que a teoria afirma, quem a criou ou difundiu, quando surgiu e o que as evidências mostram; a explicação deve deixar claro o que é comprovado e o que não é.
+- Misture perguntas fáceis, médias e difíceis, sobre aspectos diferentes do tópico.
+- Cada pergunta tem 4 alternativas plausíveis e só uma correta. Nada de "todas as anteriores" ou "nenhuma das anteriores".
+- "a" é o índice (0 a 3) da alternativa correta. "e" explica a resposta em 1 ou 2 frases, com um fato a mais.
+${prev.length?`- Não repita estas perguntas já feitas:\n${prev.map(p=>'  * '+p).join('\n')}\n`:''}
+Responda somente com JSON neste formato:
+{"questions":[{"q":"pergunta","o":["alternativa","alternativa","alternativa","alternativa"],"a":0,"e":"explicação"}]}`;
+  try{
+    const res=await sample.json(prompt,{signal:ctrl.signal,modelTier:'default'});
+    ctrl=null;
+    const qs=validQs(res?.questions);
+    if(qs.length<5)throw{message:'resposta incompleta'};
+    G[k]=qs;saveQ();putDoc('g-'+k,{qs});
+    begin(k,qs);
+  }catch(err){
+    ctrl=null;
+    if(err?.name==='AbortError'||$('qrun').hidden)return;
+    const msg=err?.code==='rate_limited'?'Limite de uso atingido. Tente de novo daqui a pouco.':
+      err?.code==='not_granted'?'O app não tem permissão para pedir perguntas ao Claude.':'Não foi possível gerar as perguntas agora.';
+    $('qrun').innerHTML=`<div class="rhead"><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p></div></div>
+      <p class="fb bad"><strong>Algo deu errado</strong>${esc(msg)}</p>
+      <div class="nav"><button class="btn" type="button" data-a="home">Voltar</button><button class="btn solid" type="button" data-a="gen" data-k="${k}">Tentar de novo</button></div>`;
+  }
+}
+function renderRun(){
+  const r=run,n=r.qs.length;
+  $('qrun').style.setProperty('--c',r.c);
+  const head=`<div class="rhead"><div><h2>${esc(r.title)}</h2><p>${esc(r.sub)}</p></div><button class="btn" type="button" data-a="home">Sair</button></div>`;
+  const dots=`<div class="dots" aria-hidden="true">${r.qs.map((x,i)=>`<i class="${r.ans[i]==null?(i===r.i?'cur':''):(r.ans[i]===x.a?'ok':'bad')}"></i>`).join('')}</div>`;
+  if(r.i<n){
+    const x=r.qs[r.i],a=r.ans[r.i],done=a!=null;
+    $('qrun').innerHTML=`${head}${dots}
+      <p class="sync">Pergunta ${r.i+1} de ${n}</p>
+      <p class="qq">${esc(x.q)}</p>
+      <div class="opts">${x.o.map((o,j)=>`<button type="button" class="opt${done?(j===x.a?' ok':j===a?' bad':' dim'):''}" data-o="${j}"${done?' disabled':''}><b>${'ABCD'[j]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      ${done?`<div class="fb ${a===x.a?'ok':'bad'}"><strong>${a===x.a?'Correto!':'Não foi dessa vez'}</strong>${a===x.a?'':`Resposta certa: ${esc(x.o[x.a])}. `}${esc(x.e)}</div>
+      <div class="nav"><span></span><button class="btn solid" type="button" data-a="next">${r.i+1<n?'Próxima pergunta':'Ver resultado'}</button></div>`:''}`;
+    (done?$('qrun').querySelector('[data-a=next]'):$('qrun').querySelector('.opt'))?.focus({preventScroll:true});
+    return;
+  }
+  const sc=r.qs.filter((x,i)=>r.ans[i]===x.a).length;
+  const topic=r.k[0]!=='L',studied=topic&&S[r.k]===2;
+  const verdict=sc>=9?'Domina o assunto.':sc>=7?'Bom resultado.':sc>=5?'No caminho; vale revisar.':'Vale estudar mais este assunto.';
+  $('qrun').innerHTML=`${head}${dots}
+    <p class="big">${sc}/10</p><p class="qq">${verdict}${B[r.k]>sc?` <span class="sync">Melhor nota: ${B[r.k]}/10</span>`:''}</p>
+    <div class="nav">
+      <button class="btn" type="button" data-a="home">Voltar aos quizzes</button>
+      <span class="act">
+        ${topic&&sc>=7&&!studied?`<button class="btn" type="button" data-a="mark">Marcar como estudado</button>`:''}
+        ${topic&&sampleState==='ok'?`<button class="btn" type="button" data-a="gen" data-k="${r.k}">Novas perguntas</button>`:''}
+        <button class="btn solid" type="button" data-a="again">Refazer</button>
+      </span>
+    </div>
+    <ol class="rev">${r.qs.map((x,i)=>{const ok=r.ans[i]===x.a;return `<li class="${ok?'':'bad'}"><strong>${i+1}. ${esc(x.q)}</strong>
+      <p class="a">${ok?'✓ ':'✗ Sua resposta: '+esc(x.o[r.ans[i]])+' · Certa: '}${esc(x.o[x.a])}</p><p>${esc(x.e)}</p></li>`}).join('')}</ol>`;
+}
+function answer(j){
+  if(!run||run.ans[run.i]!=null)return;
+  run.ans[run.i]=j;renderRun();
+}
+function next(){
+  if(!run)return;
+  run.i++;
+  if(run.i>=run.qs.length){
+    const sc=run.qs.filter((x,i)=>run.ans[i]===x.a).length;
+    if(B[run.k]==null||sc>B[run.k]){B[run.k]=sc;saveQ();putDoc('q-'+run.k,{b:sc})}
+    render();
+  }
+  renderRun();scrollTo({top:0});
+}
+$('qlist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)startQuiz(b.dataset.k,false)});
+$('qrun').addEventListener('click',e=>{
+  const o=e.target.closest('.opt');if(o&&!o.disabled){answer(+o.dataset.o);return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a;
+  if(a==='home')showHome();
+  else if(a==='next')next();
+  else if(a==='again')begin(run.k,run.src);
+  else if(a==='gen')startQuiz(b.dataset.k,true);
+  else if(a==='mark'){setS(run.k,2);render();renderRun();toast('Tópico marcado como estudado')}
+});
+
+addEventListener('claude:export',e=>e.detail.setRows('#board',ITEMS.map(x=>({
+  'Nível':`${x.t+1}. ${T[x.t].n}`,'Tópico':x.main+(x.alt?` (${x.alt})`:''),'Status':LABEL[S[x.id]||0],
+  'Melhor nota no quiz':B[x.id]!=null?`${B[x.id]}/10`:''}))));
+
+render();route();
+
+// mantém um quiz em andamento se a página recarregar
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({run}));
+hot?.ready?.(d=>{if(d?.run?.qs&&location.hash==='#quiz'){run=d.run;$('qhome').hidden=true;$('qrun').hidden=false;renderRun()}});
+
+// Claude: perguntas por tópico
+(async()=>{
+  if(!window.claude?.use){sampleState='none';return}
+  try{sample=await claude.use('sample')}catch(e){sample=null}
+  sampleState=sample?'ok':'none';
+  if(!$('vquiz').hidden&&$('qrun').hidden)renderQuizHome();
+})();
 
 // sincronização entre dispositivos (quando aberto no Claude)
 (async()=>{
@@ -336,13 +672,25 @@ render();
     c.onSnapshot(snap=>{
       if(snap.metadata?.fromCache)return;
       col=c;
-      const remote={};
-      snap.docs.forEach(d=>{const v=d.data()?.s;if(IDS.has(d.id)&&(v===1||v===2))remote[d.id]=v});
-      if(first){
+      const rs={},rb={},rg={};
+      snap.docs.forEach(d=>{
+        const v=d.data()||{},id=d.id;
+        if(IDS.has(id)&&(v.s===1||v.s===2))rs[id]=v.s;
+        else if(id.startsWith('q-')&&Number.isInteger(v.b))rb[id.slice(2)]=v.b;
+        else if(id.startsWith('g-')){const qs=validQs(v.qs);if(qs.length)rg[id.slice(2)]=qs}
+      });
+      if(first&&!snap.docs.length){
         first=false;
-        if(!snap.docs.length&&Object.keys(S).length){Object.keys(S).forEach(putRemote)}
-        else{S=remote;saveLocal();render()}
-      }else{S=remote;saveLocal();render()}
+        Object.keys(S).forEach(putRemote);
+        for(const k in B)putDoc('q-'+k,{b:B[k]});
+        for(const k in G)putDoc('g-'+k,{qs:G[k]});
+      }else{
+        first=false;
+        S=rs;saveLocal();
+        for(const k in rb)if(B[k]==null||rb[k]>B[k])B[k]=rb[k];
+        Object.assign(G,rg);saveQ();
+        render();
+      }
       $('sync').textContent='Sincronizado com sua conta';
     },()=>{});
   }catch(e){}
