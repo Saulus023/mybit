@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier list de estudos</title>
+<meta name="claude:search" content="Checklist de estudos em formato de tier list, com nove níveis que vão dos mitos antigos até o QAnon. Cada tópico é um cartão que se toca para marcar como pendente, estudando ou estudado, com barras de progresso por nível e no total. Lembra um mapa iceberg ou uma tier list colorida com faixas vermelha, laranja, amarela, verde e azul.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#161617);
+  --row:light-dark(#f1f0ed,#222224);
+  --chip:light-dark(#ffffff,#2d2d30);
+  --line:light-dark(#dcdad5,#3a3a3e);
+  --ink:light-dark(#141414,#f1f0ec);
+  --mute:light-dark(#5f5d58,#a9a7a1);
+  --dark:#151515}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+
+header{padding-block:28px 18px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:900;margin:0;letter-spacing:-.01em}
+.sub{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.score{text-align:right}
+.score b{display:block;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:900}
+.score span{color:var(--mute)}
+.meter{display:flex;height:14px;margin-top:20px;border-radius:7px;overflow:hidden;background:var(--row);gap:2px}
+.meter i{display:block;height:100%;transition:width .3s}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+#q{flex:1 1 220px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--row);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--row);border-radius:10px;padding:4px}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:none;cursor:pointer;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--row)}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;padding-block:14px 4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+
+main{padding-block:10px 60px}
+.tier{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);background:var(--row);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.lab{background:var(--c);color:var(--dark);padding:14px 14px 12px;display:flex;flex-direction:column;gap:4px}
+.lab .n{font-size:44px;font-weight:900;line-height:.9}
+.lab h2{font-size:17px;line-height:1.2;margin:0;font-weight:800}
+.lab .ct{font-size:14px;font-weight:600;margin-top:auto;padding-top:8px}
+.lab .pb{height:6px;background:rgb(0 0 0/.15);border-radius:3px;overflow:hidden}
+.lab .pb i{display:block;height:100%;background:var(--dark);transition:width .3s}
+.lab .done{display:inline-block;font-size:13px;font-weight:800;background:var(--dark);color:var(--c);border-radius:5px;padding:1px 7px;align-self:flex-start}
+.items{display:flex;flex-wrap:wrap;gap:8px;padding:12px;align-content:flex-start}
+.empty{color:var(--mute);font-size:14px;padding:6px}
+
+.it{display:flex;align-items:stretch;background:var(--chip);border:2px solid var(--line);border-radius:10px;max-width:100%;transition:background .15s,border-color .15s}
+.it button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 6px 8px 10px;border:0;background:none;cursor:pointer;text-align:left;line-height:1.3;font-size:15px}
+.it a{display:flex;align-items:center;justify-content:center;width:36px;flex:none;color:var(--mute);border-left:1px solid var(--line);border-radius:0 8px 8px 0}
+.it a:hover{color:var(--ink);background:rgb(127 127 127/.12)}
+.it small{display:block;color:var(--mute);font-size:13px}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
+.it[data-s="1"]{border-color:var(--c);border-style:dashed}
+.it[data-s="1"] .ic{border-color:var(--ink);background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.it[data-s="2"]{background:var(--c);border-color:var(--c);color:var(--dark)}
+.it[data-s="2"] small,.it[data-s="2"] a{color:#3b3b3b;border-color:rgb(0 0 0/.15)}
+.it[data-s="2"] .ic{border-color:var(--dark);background:var(--dark)}
+.ic svg{display:none}.it[data-s="2"] .ic svg{display:block}
+.legend .ic{width:18px;height:18px}
+.legend .s1{border-color:var(--ink);background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.legend .s2{border-color:var(--ink);background:var(--ink)}
+
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);z-index:9;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{white-space:nowrap;flex:none;min-height:40px;border:0;border-radius:8px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
+dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100% - 32px));background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog h3{margin:0 0 8px;font-size:22px}
+dialog p{margin:0 0 12px;color:var(--mute)}
+dialog textarea{width:100%;height:140px;border:1px solid var(--line);border-radius:10px;background:var(--row);padding:10px;font-size:14px;font-family:ui-monospace,monospace}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.sync{font-size:13px;color:var(--mute)}
+footer{color:var(--mute);font-size:14px;padding-block:0 40px}
+
+@media(max-width:640px){
+  .tier{grid-template-columns:minmax(0,1fr)}
+  .lab{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .lab .n{font-size:32px}
+  .lab h2{flex:1}
+  .lab .ct{margin:0;padding:0}
+  .lab .pb{flex-basis:100%}
+  .score{text-align:left}
+  .bar{position:static}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <div>
+      <h1>Tier list de estudos</h1>
+      <p class="sub">Do mito antigo ao fim do mapa: nove níveis, um por era. Toque num tópico para marcar o que você já estudou.</p>
+    </div>
+    <div class="score"><b id="pct">0%</b><span id="cnt">0 de 0 estudados</span></div>
+  </div>
+  <div class="meter" id="meter" aria-hidden="true"></div>
+</header>
+
+<div class="bar">
+  <div class="wrap ctl">
+    <input id="q" type="search" placeholder="Buscar tópico…" aria-label="Buscar tópico" autocomplete="off">
+    <div class="seg" role="group" aria-label="Filtro">
+      <button type="button" data-f="all" aria-pressed="true">Todos</button>
+      <button type="button" data-f="0" aria-pressed="false">Pendentes</button>
+      <button type="button" data-f="1" aria-pressed="false">Estudando</button>
+      <button type="button" data-f="2" aria-pressed="false">Estudados</button>
+    </div>
+    <div class="act">
+      <button class="btn" type="button" id="exp">Exportar</button>
+      <button class="btn" type="button" id="imp">Importar</button>
+      <button class="btn" type="button" id="rst">Zerar</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap legend">
+  <span><i class="ic"></i>Pendente</span>
+  <span><i class="ic s1"></i>Estudando</span>
+  <span><i class="ic s2"></i>Estudado</span>
+  <span>Toque para avançar o status · ▶ abre a busca no YouTube · Ctrl+Z desfaz</span>
+  <span class="sync" id="sync"></span>
+</div>
+
+<main class="wrap" id="board"></main>
+
+<footer class="wrap">Seu progresso fica salvo automaticamente.</footer>
+
+<div id="toast" hidden role="status"><span id="tmsg"></span><button type="button" id="undo">Desfazer</button></div>
+
+<dialog id="dlg">
+  <h3 id="dt"></h3>
+  <p id="dp"></p>
+  <textarea id="dta" aria-label="Dados do progresso"></textarea>
+  <div class="row">
+    <button class="btn" type="button" id="dno">Cancelar</button>
+    <button class="btn solid" type="button" id="dok"></button>
+  </div>
+</dialog>
+
+<script>
+{
+const T=[
+ {n:'Mitos antigos',c:'#ff7f7f',i:[
+  'Lemúria e Mu continentes perdidos explicado','Hiperbórea mito grego','Atlântida Platão origem do mito',
+  'Anunnaki mitologia suméria historiador (Anunnaki Sumerian mythology explained)','Zecharia Sitchin farsa (Sitchin debunked)',
+  'Torre de Babel e Nimrod história','Dilúvio de Gilgamesh e Noé comparação','Vimanas védicas explicado']},
+ {n:'Egito, Babilônia e Israel antigo',c:'#ffbf7f',i:[
+  'Akhenaton e o culto de Aton documentário','Hicsos no Egito história','Templo de Salomão história e arqueologia',
+  'Boaz e Jaquin colunas significado','Cerco de Jerusalém 587 a.C. Nabucodonosor','Cativeiro babilônico documentário',
+  'Ciro, o Grande, e o Cilindro de Ciro','O que é o Talmude explicado','Zoroastrismo origem documentário']},
+ {n:'Grécia e Roma',c:'#ffdf7f',i:[
+  'Pitágoras e a escola pitagórica','Mito da caverna de Platão explicado','Hermetismo e Hermes Trismegisto história',
+  'Biblioteca de Alexandria o que aconteceu de verdade','Mitraísmo religião romana','Saturnália festa romana',
+  'Destruição do Templo de Jerusalém, 70 d.C.','Fariseus, saduceus e essênios diferenças','Manuscritos do Mar Morto documentário',
+  'Biblioteca de Nag Hammadi e gnosticismo','Concílio de Niceia o que realmente aconteceu']},
+ {n:'Idade Média',c:'#ffff7f',i:[
+  'Alberto Rivera farsa (Alberto Rivera Chick tracts debunked)','Império Khazar história documentário',
+  'Teoria khazar asquenazes genética (Khazar theory debunked)','"A Décima Terceira Tribo" Arthur Koestler',
+  'Radanitas mercadores medievais','Cavaleiros Templários história real']},
+ {n:'De 1700 a 1918',c:'#bfff7f',i:[
+  'Origem da maçonaria história','Illuminati da Baviera história real','Família Rothschild história documentário',
+  'John D. Rockefeller e a Standard Oil','Primeiro Congresso Sionista, 1897','Protocolos dos Sábios de Sião falsificação',
+  'Aleister Crowley biografia documentário','Criação do Federal Reserve, 1913 documentário','Titanic e Federal Reserve conspiração desmentida',
+  'Declaração Balfour explicada','Tratado de Versalhes consequências']},
+ {n:'Nazismo e 2ª Guerra',c:'#7fff7f',i:[
+  'Sociedade Thule e o nazismo','Sociedade Vril mito ou realidade','Ahnenerbe nazista documentário','IG Farben e o Holocausto',
+  'Expedição alemã à Antártida, 1939 (Neuschwabenland)','Operação Highjump almirante Byrd verdade','OVNIs nazistas Die Glocke mito',
+  '"Judea Declares War on Germany" 1933 explicado','Pearl Harbor sabiam antes? historiador','Projeto Manhattan documentário']},
+ {n:'Guerra Fria',c:'#7fffff',i:[
+  'Operação Paperclip documentário','Projeto MK-Ultra documentário','Operação Mockingbird','COINTELPRO FBI',
+  'Golpe no Irã 1953, Operação Ajax','Operação Gladio documentário','Operação Northwoods','Invasão da Baía dos Porcos',
+  'Incidente do Golfo de Tonkin','Assassinato de JFK documentário','Golpe no Chile 1973 e a CIA','Caso Irã-Contras explicado',
+  'Roswell 1947, Projeto Mogul','Majestic 12 documentos falsos','Projeto Montauk mito (Montauk Project debunked)','Grupo Bilderberg o que é']},
+ {n:'De 1990 até hoje',c:'#7fbfff',i:[
+  'Relatório PNAC "novo Pearl Harbor" contexto','Comissão do 11 de Setembro documentário','Patriot Act explicado',
+  'CERN e o LHC como funciona','Estátua de Shiva no CERN explicação','Ray Kurzweil e a singularidade','Transumanismo explicado',
+  'Efeito Mandela explicação científica']},
+ {n:'QAnon e o final do mapa',c:'#9f9fff',i:[
+  'QAnon origem documentário','"Calm before the storm" Trump 2017','Massacre de Las Vegas 2017',
+  'Ordem executiva de 21 de dezembro de 2017, Global Magnitsky','Dylan Louis Monroe Deep State Mapping Project',
+  'Bill Cooper "Behold a Pale Horse"']}
+];
+const ITEMS=[];
+T.forEach((t,ti)=>t.i.forEach((x,ii)=>{
+  const m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  ITEMS.push({id:`${ti+1}-${ii+1}`,t:ti,main:m?m[1]:x,alt:m?m[2]:'',q:m?m[1]:x});
+}));
+const IDS=new Set(ITEMS.map(x=>x.id));
+const KEY='tierlist-estudos-v1';
+const LABEL=['pendente','estudando','estudado'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let S={};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in v)if(IDS.has(k)&&(v[k]===1||v[k]===2))S[k]=v[k]}catch(e){}
+let filt='all',q='',undo=[],col=null,tt;
+
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const putRemote=(id)=>{if(!col)return;const d=col.doc(id);(S[id]?d.set({s:S[id]}):d.delete()).catch(()=>{})};
+
+const check='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3 4.8 9 10 3.2" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const play='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.2v9.6L11.5 7z" fill="currentColor"/></svg>';
+
+function chip(x){
+  const s=S[x.id]||0;
+  const href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.q);
+  return `<div class="it" data-s="${s}" data-id="${x.id}">
+    <button type="button" aria-label="${esc(x.main)} – ${LABEL[s]}"><i class="ic">${check}</i><span>${esc(x.main)}${x.alt?`<small>${esc(x.alt)}</small>`:''}</span></button>
+    <a href="${href}" target="_blank" rel="noopener" title="Buscar no YouTube" aria-label="Buscar no YouTube: ${esc(x.main)}">${play}</a></div>`;
+}
+
+function render(){
+  const ql=q.trim().toLowerCase();
+  let total=ITEMS.length,done=0;
+  $('board').innerHTML=T.map((t,ti)=>{
+    const all=ITEMS.filter(x=>x.t===ti);
+    const d=all.filter(x=>S[x.id]===2).length;done+=d;
+    const vis=all.filter(x=>(filt==='all'||String(S[x.id]||0)===filt)&&(!ql||(x.main+' '+x.alt).toLowerCase().includes(ql)));
+    if((ql||filt!=='all')&&!vis.length)return '';
+    const p=Math.round(d/all.length*100);
+    return `<section class="tier" style="--c:${t.c}" aria-labelledby="h${ti}">
+      <div class="lab"><span class="n">${ti+1}</span><h2 id="h${ti}">${esc(t.n)}</h2>
+        ${d===all.length?'<span class="done">Completo</span>':''}
+        <span class="ct">${d} de ${all.length} · ${p}%</span><span class="pb"><i style="width:${p}%"></i></span></div>
+      <div class="items">${vis.map(chip).join('')}</div></section>`;
+  }).join('')||'<p class="empty">Nenhum tópico encontrado com esse filtro.</p>';
+  $('pct').textContent=Math.round(done/total*100)+'%';
+  const ing=ITEMS.filter(x=>S[x.id]===1).length;
+  $('cnt').textContent=`${done} de ${total} estudados${ing?` · ${ing} em andamento`:''}`;
+  $('meter').innerHTML=T.map((t,ti)=>{
+    const d=ITEMS.filter(x=>x.t===ti&&S[x.id]===2).length;
+    return d?`<i style="width:${d/total*100}%;background:${t.c}" title="${esc(t.n)}"></i>`:'';
+  }).join('');
+}
+
+function setS(id,v,rec=true){
+  const prev=S[id]||0;if(prev===v)return;
+  if(rec){undo.push([[id,prev]]);if(undo.length>100)undo.shift()}
+  if(v)S[id]=v;else delete S[id];
+  saveLocal();putRemote(id);
+}
+function toast(msg){
+  $('tmsg').textContent=msg;$('toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000);
+}
+function doUndo(){
+  const step=undo.pop();if(!step)return;
+  step.forEach(([id,v])=>setS(id,v,false));
+  render();$('toast').hidden=true;
+}
+
+$('board').addEventListener('click',e=>{
+  const b=e.target.closest('.it button');if(!b)return;
+  const id=b.parentElement.dataset.id;
+  const x=ITEMS.find(i=>i.id===id);
+  const v=((S[id]||0)+1)%3;
+  setS(id,v);
+  render();
+  document.querySelector(`.it[data-id="${id}"] button`)?.focus();
+  toast(`“${x.main.slice(0,40)}${x.main.length>40?'…':''}” → ${LABEL[v]}`);
+});
+$('undo').addEventListener('click',doUndo);
+addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();doUndo()}
+});
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  filt=b.dataset.f;
+  document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  render();
+}));
+
+// dialog
+let onOk=null;
+function dialog(title,text,ok,val,ro,cb){
+  $('dt').textContent=title;$('dp').textContent=text;$('dok').textContent=ok;
+  $('dta').hidden=val===null;$('dta').value=val||'';$('dta').readOnly=!!ro;
+  onOk=cb;$('dlg').showModal();
+}
+$('dno').addEventListener('click',()=>$('dlg').close());
+$('dok').addEventListener('click',()=>{const f=onOk;$('dlg').close();f&&f($('dta').value)});
+$('exp').addEventListener('click',()=>{
+  const txt=JSON.stringify(S);
+  dialog('Exportar progresso','Copie este código e guarde-o. Cole em “Importar” para restaurar em outro lugar.','Copiar',txt,true,()=>{
+    navigator.clipboard?.writeText(txt).then(()=>toast('Código copiado'),()=>toast('Selecione o texto e copie manualmente'));
+  });
+  setTimeout(()=>$('dta').select(),50);
+});
+$('imp').addEventListener('click',()=>dialog('Importar progresso','Cole o código exportado. Ele substitui o progresso atual.','Importar','',false,val=>{
+  try{
+    const v=JSON.parse(val),step=[];
+    ITEMS.forEach(x=>{const nv=(v[x.id]===1||v[x.id]===2)?v[x.id]:0;if((S[x.id]||0)!==nv){step.push([x.id,S[x.id]||0]);setS(x.id,nv,false)}});
+    if(step.length)undo.push(step);
+    render();toast(`Importado: ${step.length} mudança(s)`);
+  }catch(e){toast('Código inválido')}
+}));
+$('rst').addEventListener('click',()=>dialog('Zerar tudo?','Todos os tópicos voltam para pendente. Dá para desfazer logo em seguida.','Zerar',null,false,()=>{
+  const step=Object.keys(S).map(id=>[id,S[id]]);
+  step.forEach(([id])=>setS(id,0,false));
+  if(step.length)undo.push(step);
+  render();toast('Progresso zerado');
+}));
+
+addEventListener('claude:export',e=>e.detail.setRows('#board',ITEMS.map(x=>({
+  'Nível':`${x.t+1}. ${T[x.t].n}`,'Tópico':x.main+(x.alt?` (${x.alt})`:''),'Status':LABEL[S[x.id]||0]}))));
+
+render();
+
+// sincronização entre dispositivos (quando aberto no Claude)
+(async()=>{
+  try{
+    if(!window.claude?.use)return;
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const uid=await user.id();if(!uid)return;
+    const c=db.collection('data/users/'+uid);
+    let first=true;
+    c.onSnapshot(snap=>{
+      if(snap.metadata?.fromCache)return;
+      col=c;
+      const remote={};
+      snap.docs.forEach(d=>{const v=d.data()?.s;if(IDS.has(d.id)&&(v===1||v===2))remote[d.id]=v});
+      if(first){
+        first=false;
+        if(!snap.docs.length&&Object.keys(S).length){Object.keys(S).forEach(putRemote)}
+        else{S=remote;saveLocal();render()}
+      }else{S=remote;saveLocal();render()}
+      $('sync').textContent='Sincronizado com sua conta';
+    },()=>{});
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
