@@ -70,16 +70,25 @@ main{padding-block:10px 60px}
 .empty{color:var(--mute);font-size:14px;padding:6px}
 
 .it{display:flex;align-items:stretch;background:var(--chip);border:2px solid var(--line);border-radius:10px;max-width:100%;transition:background .15s,border-color .15s}
-.it button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 6px 8px 10px;border:0;background:none;cursor:pointer;text-align:left;line-height:1.3;font-size:15px}
-.it a{display:flex;align-items:center;justify-content:center;width:36px;flex:none;color:var(--mute);border-left:1px solid var(--line);border-radius:0 8px 8px 0}
-.it a:hover{color:var(--ink);background:rgb(127 127 127/.12)}
+.it .st{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 6px 8px 10px;border:0;background:none;cursor:pointer;text-align:left;line-height:1.3;font-size:15px}
+.it .vb{display:flex;align-items:center;justify-content:center;gap:4px;min-width:40px;padding:0 8px;flex:none;border:0;border-left:1px solid var(--line);border-radius:0 8px 8px 0;background:none;color:var(--mute);cursor:pointer;font-size:13px;font-weight:700}
+.it .vb:hover{color:var(--ink);background:rgb(127 127 127/.12)}
+#vdlg{width:min(680px,calc(100% - 32px))}
+#vdlg h3{border-left:8px solid var(--c);padding-left:12px}
+.vl{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:60vh;overflow:auto}
+.vl a{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:2px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.vl a:hover{border-color:var(--c)}
+.vl b{display:block;line-height:1.3}
+.vl small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.vl .lg{flex:none;font-size:12px;font-weight:800;border-radius:6px;padding:3px 7px;background:var(--c);color:var(--dark);margin-top:1px}
+.vl p{margin:0;font-size:14px;color:var(--mute)}
 .it small{display:block;color:var(--mute);font-size:13px}
 .it .qs{font-weight:700}
 .ic{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
 .it[data-s="1"]{border-color:var(--c);border-style:dashed}
 .it[data-s="1"] .ic{border-color:var(--ink);background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
 .it[data-s="2"]{background:var(--c);border-color:var(--c);color:var(--dark)}
-.it[data-s="2"] small,.it[data-s="2"] a{color:#3b3b3b;border-color:rgb(0 0 0/.15)}
+.it[data-s="2"] small,.it[data-s="2"] .vb{color:#3b3b3b;border-color:rgb(0 0 0/.15)}
 .it[data-s="2"] .ic{border-color:var(--dark);background:var(--dark)}
 .ic svg{display:none}.it[data-s="2"] .ic svg{display:block}
 .legend .ic{width:18px;height:18px}
@@ -186,7 +195,7 @@ footer{color:var(--mute);font-size:14px;padding-block:0 40px}
     <span><i class="ic"></i>Pendente</span>
     <span><i class="ic s1"></i>Estudando</span>
     <span><i class="ic s2"></i>Estudado</span>
-    <span>Toque para avançar o status · ▶ abre a busca no YouTube · Ctrl+Z desfaz</span>
+    <span>Toque para avançar o status · ▶ mostra os vídeos do tema · Ctrl+Z desfaz</span>
     <span class="sync" id="sync"></span>
   </div>
 
@@ -205,6 +214,16 @@ footer{color:var(--mute);font-size:14px;padding-block:0 40px}
 </div>
 
 <div id="toast" hidden role="status"><span id="tmsg"></span><button type="button" id="undo">Desfazer</button></div>
+
+<dialog id="vdlg">
+  <h3 id="vt"></h3>
+  <p id="vp"></p>
+  <ul class="vl" id="vlst"></ul>
+  <div class="row">
+    <a class="btn" id="vsrch" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Buscar mais no YouTube</a>
+    <button class="btn solid" type="button" id="vclose">Fechar</button>
+  </div>
+</dialog>
 
 <dialog id="dlg">
   <h3 id="dt"></h3>
@@ -363,6 +382,9 @@ const QZ=[
 ["Como Bill Cooper morreu, em novembro de 2001?","Baleado num confronto com policiais que tentavam prendê-lo no Arizona","Num acidente de avião","De causas naturais na prisão","Desapareceu sem deixar rastros","Cooper, cujo programa de rádio tinha muitos ouvintes, tornou-se figura de culto entre conspiracionistas."]
 ]];
 
+// 5 vídeos por tópico: [videoId, título, canal, duração, idioma ("PT" ou "EN · legenda PT"), observação]
+const VIDS={};
+
 const ITEMS=[];
 T.forEach((t,ti)=>t.i.forEach((x,ii)=>{
   const m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
@@ -392,11 +414,11 @@ const play='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><
 /* ---------- checklist ---------- */
 function chip(x){
   const s=S[x.id]||0;
-  const href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.q);
+  const nv=(VIDS[x.id]||[]).length;
   const qs=B[x.id]!=null?`<small class="qs">Quiz ${B[x.id]}/10</small>`:'';
   return `<div class="it" data-s="${s}" data-id="${x.id}">
-    <button type="button" aria-label="${esc(x.main)} – ${LABEL[s]}"><i class="ic">${check}</i><span>${esc(x.main)}${x.alt?`<small>${esc(x.alt)}</small>`:''}${qs}</span></button>
-    <a href="${href}" target="_blank" rel="noopener" title="Buscar no YouTube" aria-label="Buscar no YouTube: ${esc(x.main)}">${play}</a></div>`;
+    <button type="button" class="st" aria-label="${esc(x.main)} – ${LABEL[s]}"><i class="ic">${check}</i><span>${esc(x.main)}${x.alt?`<small>${esc(x.alt)}</small>`:''}${qs}</span></button>
+    <button type="button" class="vb" data-v="${x.id}" title="Vídeos sobre o tema" aria-label="Vídeos sobre ${esc(x.main)}">${play}${nv?nv:''}</button></div>`;
 }
 
 function render(){
@@ -441,13 +463,14 @@ function doUndo(){
 }
 
 $('board').addEventListener('click',e=>{
-  const b=e.target.closest('.it button');if(!b)return;
+  const vb=e.target.closest('.vb');if(vb){openVideos(vb.dataset.v);return}
+  const b=e.target.closest('.it .st');if(!b)return;
   const id=b.parentElement.dataset.id;
   const x=ITEMS.find(i=>i.id===id);
   const v=((S[id]||0)+1)%3;
   setS(id,v);
   render();
-  document.querySelector(`.it[data-id="${id}"] button`)?.focus();
+  document.querySelector(`.it[data-id="${id}"] .st`)?.focus();
   toast(`“${x.main.slice(0,40)}${x.main.length>40?'…':''}” → ${LABEL[v]}`);
 });
 $('undo').addEventListener('click',doUndo);
@@ -465,6 +488,19 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
   document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));
   render();
 }));
+
+// vídeos
+function openVideos(id){
+  const x=ITEMS.find(i=>i.id===id),list=VIDS[id]||[];
+  $('vdlg').style.setProperty('--c',T[x.t].c);
+  $('vt').textContent=x.main;
+  $('vp').textContent=list.length?`${list.length} aulas e vídeos selecionados para este tema. Toque para abrir no YouTube.`:'Ainda não há vídeos selecionados para este tema.';
+  $('vlst').innerHTML=list.map(([v,t,ch,d,lg,obs])=>`<li><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v)}" target="_blank" rel="noopener">
+    <span class="lg">${esc(lg)}</span><span><b>${esc(t)}</b><small>${esc(ch)}${d?' · '+esc(d):''}</small>${obs?`<p>${esc(obs)}</p>`:''}</span></a></li>`).join('');
+  $('vsrch').href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.q);
+  $('vdlg').showModal();
+}
+$('vclose').addEventListener('click',()=>$('vdlg').close());
 
 // dialog
 let onOk=null;
@@ -642,7 +678,7 @@ $('qrun').addEventListener('click',e=>{
 });
 
 addEventListener('claude:export',e=>e.detail.setRows('#board',ITEMS.map(x=>({
-  'Nível':`${x.t+1}. ${T[x.t].n}`,'Tópico':x.main+(x.alt?` (${x.alt})`:''),'Status':LABEL[S[x.id]||0],
+  'Nível':`${x.t+1}. ${T[x.t].n}`,'Tópico':x.main+(x.alt?` (${x.alt})`:''),'Status':LABEL[S[x.id]||0],'Vídeos':(VIDS[x.id]||[]).map(v=>`${v[1]} (${v[2]}) https://www.youtube.com/watch?v=${v[0]}`).join(' | '),
   'Melhor nota no quiz':B[x.id]!=null?`${B[x.id]}/10`:''}))));
 
 render();route();
